@@ -1,0 +1,293 @@
+GUIA DE COMANDOS DOCKER PARA FASTAPI
+Proyecto: 5_CLASE2 - API de predicción de Churn
+Entorno: Windows PowerShell
+
+============================================================
+1. ABRIR LA CARPETA DEL PROYECTO
+============================================================
+
+# Ir a la carpeta del proyecto
+cd D:\EscuelaGlobal\ModuloVII\5_CLASE2
+
+# Ver los archivos y carpetas
+dir
+
+# Ver la versión de Docker
+docker --version
+
+# Ver la versión de Docker Compose
+docker compose version
+
+
+============================================================
+2. CONSTRUIR LA IMAGEN DOCKER
+============================================================
+
+# Construir la imagen usando el Dockerfile y docker-compose.yml
+docker compose build
+
+# Reconstruir la imagen sin utilizar la caché
+docker compose build --no-cache
+
+IMPORTANTE:
+En el Dockerfile, el comando de instalación debe escribirse así:
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+No escribir --no-cache-dire (es incorrecto).
+
+El comando de inicio de FastAPI debe coincidir con la ubicación
+del archivo main.py. Si el archivo está en api/main.py, utilizar:
+
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+La estructura esperada es:
+
+5_CLASE2/
+|-- api/
+|   |-- __init__.py
+|   |-- main.py
+|-- models/
+|   |-- modelo_churn.pkl
+|-- Dockerfile
+|-- docker-compose.yml
+|-- requirements.txt
+
+
+============================================================
+3. CREAR E INICIAR EL CONTENEDOR
+============================================================
+
+# Construir la imagen e iniciar el contenedor en segundo plano
+docker compose up -d
+
+# Construir nuevamente e iniciar en segundo plano
+docker compose up -d --build
+
+# Detener y eliminar los contenedores y la red del proyecto
+docker compose down
+
+
+============================================================
+4. CONSULTAR EL ESTADO DEL CONTENEDOR
+============================================================
+
+# Mostrar los servicios y su estado
+docker compose ps
+
+# Mostrar todos los contenedores, incluso los detenidos
+docker ps -a
+
+# Mostrar únicamente los contenedores en ejecución
+docker ps
+
+
+============================================================
+5. CONSULTAR LOS LOGS (REGISTROS)
+============================================================
+
+# Mostrar los logs de todos los servicios
+docker compose logs
+
+# Seguir los logs en tiempo real
+docker compose logs -f
+
+# Mostrar los últimos 100 registros
+docker compose logs --tail=100
+
+# Mostrar los logs del servicio churn-api
+docker compose logs -f churn-api
+
+Para salir de la vista de logs, presionar CTRL + C.
+Esto no necesariamente detiene el contenedor; solo finaliza la visualización.
+
+
+============================================================
+6. PROBAR LA API FASTAPI
+============================================================
+
+Con el contenedor funcionando, abrir en el navegador:
+
+API principal:
+http://localhost:8000
+
+Documentación interactiva Swagger:
+http://localhost:8000/docs
+
+Documentación alternativa ReDoc:
+http://localhost:8000/redoc
+
+Endpoint de salud (si está definido en main.py):
+http://localhost:8000/health
+
+También se puede probar desde PowerShell:
+
+# Consultar la ruta principal
+Invoke-RestMethod http://localhost:8000/
+
+# Consultar el estado de salud
+Invoke-RestMethod http://localhost:8000/health
+
+
+============================================================
+7. EJECUTAR COMANDOS DENTRO DEL CONTENEDOR
+============================================================
+
+# Abrir una terminal dentro del contenedor
+docker compose exec churn-api sh
+
+# Consultar la carpeta actual dentro del contenedor
+docker compose exec churn-api pwd
+
+# Listar los archivos de /app
+docker compose exec churn-api ls -la
+
+# Verificar que existe api/main.py
+docker compose exec churn-api ls -la /app/api
+
+# Verificar que existe el modelo
+docker compose exec churn-api ls -la /app/models
+
+# Salir de la terminal del contenedor
+exit
+
+
+============================================================
+8. DETENER, REINICIAR Y ELIMINAR
+============================================================
+
+# Detener los servicios sin eliminarlos
+docker compose stop
+
+# Iniciar servicios que fueron detenidos
+docker compose start
+
+# Reiniciar los servicios
+docker compose restart
+
+# Detener y eliminar contenedores y red
+docker compose down
+
+# Eliminar también las imágenes construidas por Compose
+docker compose down --rmi local
+
+
+============================================================
+9. COMANDOS DOCKER GENERALES
+============================================================
+
+# Listar imágenes descargadas o construidas
+docker images
+
+# Ver información detallada de un contenedor
+docker inspect predecir_churn_api
+
+# Ver el uso de CPU y memoria de los contenedores
+docker stats
+
+# Consultar los procesos del contenedor
+docker top predecir_churn_api
+
+# Eliminar una imagen (solo si ya no está siendo utilizada)
+docker rmi 5_clase2-churn-api
+
+
+============================================================
+10. FLUJO HABITUAL CUANDO MODIFICAS EL CÓDIGO
+============================================================
+
+Ejecutar desde la carpeta del proyecto:
+
+1. Detener y eliminar el contenedor anterior:
+   docker compose down
+
+2. Reconstruir la imagen:
+   docker compose build
+
+3. Iniciar el contenedor:
+   docker compose up -d
+
+4. Verificar el estado:
+   docker compose ps
+
+5. Revisar los registros:
+   docker compose logs -f
+
+6. Probar la API:
+   http://localhost:8000/docs
+
+
+============================================================
+11. ERRORES FRECUENTES Y SOLUCIONES
+============================================================
+
+ERROR:
+no such option: --no-cache-dire
+
+CAUSA:
+Se escribió incorrectamente la opción de pip.
+
+SOLUCIÓN:
+RUN pip install --no-cache-dir -r requirements.txt
+
+
+ERROR:
+Error loading ASGI app. Could not import module "main".
+
+CAUSA:
+Uvicorn está buscando main.py en la raíz del proyecto, pero el archivo
+está dentro de la carpeta api.
+
+SOLUCIÓN:
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+Además, revisar si docker-compose.yml contiene una propiedad
+"command:" que sobrescribe el CMD del Dockerfile.
+
+
+ERROR:
+El contenedor aparece como Restarting.
+
+SOLUCIÓN:
+Consultar los logs:
+docker compose logs --tail=100
+
+Después de corregir el error, reconstruir e iniciar:
+docker compose down
+docker compose build --no-cache
+docker compose up -d
+
+
+============================================================
+12. ARCHIVOS DE CONFIGURACIÓN DE REFERENCIA
+============================================================
+
+DOCKERFILE:
+
+FROM python:3.10-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY api/ ./api/
+COPY models/ ./models/
+
+EXPOSE 8000
+
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+
+DOCKER-COMPOSE.YML:
+
+services:
+  churn-api:
+    build: .
+    container_name: predecir_churn_api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+
+FIN DE LA GUIA
